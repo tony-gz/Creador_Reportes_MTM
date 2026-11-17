@@ -3,8 +3,7 @@
 
 import { api } from './api.js';
 import { caja, cajaError, el, poner } from './dom.js';
-
-const ROLES = { SUPERADMIN: 'Superadmin', USUARIO: 'Usuario' };
+import { rol } from './formato.js';
 
 export function mostrarCuenta(contenedor, sesion, alCambiar) {
   const mensajes = el('div', { 'aria-live': 'polite' });
@@ -42,7 +41,7 @@ export function mostrarCuenta(contenedor, sesion, alCambiar) {
 
   poner(contenedor,
     el('h2', {}, 'Mi cuenta'),
-    el('p', { class: 'subtitulo' }, `${sesion.nombreCompleto} · usuario ${sesion.usuario} · ${ROLES[sesion.rol] ?? sesion.rol}`),
+    el('p', { class: 'subtitulo' }, `${sesion.nombreCompleto} · usuario ${sesion.usuario} · ${rol(sesion.rol)}`),
     sesion.debeCambiarPassword
       ? caja('alerta', 'Cambia tu contraseña temporal', 'Antes de usar la app, elige una contraseña que solo tú conozcas.')
       : null,

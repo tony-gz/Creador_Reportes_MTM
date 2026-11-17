@@ -76,9 +76,12 @@ Usar la app desde cualquier computadora:
 
       *Hecho el 2026-11-09. `./mvnw test`: 266/266. Detalle abajo, en
       "Notas del punto 2".*
-- [ ] 3. **Pantallas del superadmin:** usuarios (crear, activar o desactivar,
+- [x] 3. **Pantallas del superadmin:** usuarios (crear, activar o desactivar,
       restablecer contraseña) y actividad.
-- [ ] 4. **Registro de actividad** en cada acción.
+- [x] 4. **Registro de actividad** en cada acción.
+
+      *Puntos 3 y 4 hechos el 2026-11-09. `./mvnw test`: 277/277. Detalle
+      abajo, en "Notas de los puntos 3 y 4".*
 - [ ] 5. **Despliegue:**
       - `Dockerfile`;
       - `/salud`;
@@ -134,4 +137,55 @@ Usar la app desde cualquier computadora:
 - **Riesgo aceptado:** alguien que conozca un nombre de usuario puede
   bloquearlo 15 minutos fallando 5 veces. El superadmin lo desbloquea
   restableciendo la contraseña (punto 3).
+
+## Notas de los puntos 3 y 4 (2026-11-09)
+- **Usuarios** (`/api/admin/usuarios`, solo SUPERADMIN):
+  - listar;
+  - crear (`{"usuario","nombreCompleto","rol"}`);
+  - activar o desactivar (`/{id}/activo`);
+  - cambiar el rol (`/{id}/rol`);
+  - restablecer la contraseña (`/{id}/restablecer`);
+  - desbloquear (`/{id}/desbloquear`).
+- **Contraseñas temporales:**
+  - al crear o restablecer, la app genera una al azar, p. ej.
+    `k7mq-x3ta-9pwe`: 12 caracteres sin los que se confunden (0/o, 1/l/i);
+  - viene en la respuesta **solo esa vez**; el superadmin la comparte y la
+    persona la cambia al entrar.
+- **Reglas:**
+  - el superadmin no puede desactivarse, cambiarse el rol ni restablecerse
+    a sí mismo; así siempre queda al menos un superadmin activo;
+  - los usuarios no se borran: se desactivan, para conservar su actividad;
+  - desactivar, cambiar el rol o restablecer cierra las sesiones de esa
+    persona en su siguiente llamada.
+- **Actividad:**
+  - migración V5, tabla `actividad`; `GET /api/admin/actividad` con
+    `usuarioId`, `tipo` y `pagina` opcionales, 50 por página, la más
+    reciente primero;
+  - se registran:
+    - entrada, intento fallido (con el número de intento) y bloqueo;
+    - salida y sesión cerrada por la app;
+    - cambio de contraseña;
+    - reporte generado (periodo, si cuadró y cuántas claves sin cliente) o
+      fallido (periodo y motivo: p. ej. "archivo de Telcel con formato
+      inválido");
+    - plantilla revisada o rechazada (cuántas tablas o problemas);
+    - las acciones del superadmin sobre usuarios.
+  - **Nunca** entra contenido de los archivos. `ActividadTest` revisa que
+    ningún detalle tenga números largos.
+  - Un intento con un usuario que no existe queda como "—": lo tecleado
+    podría ser una contraseña escrita en el campo equivocado.
+  - Si no se puede guardar un registro, solo se anota en el log; nunca hace
+    fallar lo que el usuario estaba haciendo.
+- **Pantallas** (solo para el superadmin; los enlaces no aparecen para un
+  usuario normal):
+  - **Usuarios:**
+    - alta con la contraseña temporal y botón para copiarla;
+    - tabla con rol, estado (activo, desactivado, bloqueado, contraseña
+      temporal) y último acceso;
+    - acciones con confirmación.
+  - **Actividad:** filtros por usuario y acción, y paginación.
+- **IP:** la que ve Tomcat. Detrás de Render, `forward-headers-strategy`
+  toma la de `X-Forwarded-For`; se revisa en el despliegue (punto 5).
+- **Probado con el `.jar` real** (curl) y con capturas de las pantallas con
+  sesión abierta.
 

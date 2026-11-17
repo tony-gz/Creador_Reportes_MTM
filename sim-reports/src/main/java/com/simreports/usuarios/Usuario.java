@@ -96,6 +96,11 @@ public class Usuario {
         }
     }
 
+    void desbloquear() {
+        intentosFallidos = 0;
+        bloqueadoHasta = null;
+    }
+
     void registrarAcceso(Instant ahora) {
         intentosFallidos = 0;
         bloqueadoHasta = null;

@@ -23,6 +23,29 @@ export const tipoTabla = (tipo) => TIPOS[tipo] ?? tipo;
 const FUENTES = { PLANTILLA: 'Plantilla', ALESTRA: 'Alestra', TELCEL_ATT: 'Telcel + ATT', TELCEL: 'Telcel', ATT: 'ATT' };
 export const fuente = (clave) => FUENTES[clave] ?? clave;
 
+export const ROLES = { SUPERADMIN: 'Superadmin', USUARIO: 'Usuario' };
+export const rol = (clave) => ROLES[clave] ?? clave;
+
+const TIPOS_ACTIVIDAD = {
+  ENTRADA: 'Entró',
+  ENTRADA_FALLIDA: 'Intento de entrada fallido',
+  BLOQUEO: 'Usuario bloqueado',
+  SALIDA: 'Salió',
+  SESION_CERRADA: 'Sesión cerrada por la app',
+  PASSWORD_CAMBIADA: 'Cambió su contraseña',
+  REPORTE_GENERADO: 'Generó un reporte',
+  REPORTE_FALLIDO: 'Reporte con error',
+  PLANTILLA_REVISADA: 'Revisó una plantilla',
+  PLANTILLA_RECHAZADA: 'Plantilla con problemas',
+  USUARIO_CREADO: 'Creó un usuario',
+  USUARIO_ACTIVADO: 'Activó un usuario',
+  USUARIO_DESACTIVADO: 'Desactivó un usuario',
+  USUARIO_DESBLOQUEADO: 'Desbloqueó un usuario',
+  ROL_CAMBIADO: 'Cambió un rol',
+  PASSWORD_RESTABLECIDA: 'Restableció una contraseña',
+};
+export const tipoActividad = (clave) => TIPOS_ACTIVIDAD[clave] ?? clave;
+
 /** "fila 13", o "fila 12 (LINEA_2)" para la segunda línea de un router. */
 export function fila(aparicion) {
   const texto = aparicion.filaExcel == null ? 'fila ?' : `fila ${aparicion.filaExcel}`;

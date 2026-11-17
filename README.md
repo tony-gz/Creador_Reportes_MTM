@@ -19,18 +19,18 @@ App para automatizar los reportes mensuales de consumo de datos SIM de MTM.
   entorno.
 - **Fase 3 — Web UI**: lista (spec 11), servida por la misma app en
   `http://localhost:8080/`.
-- **Fase 4 — En línea** (spec 12): en curso (2/7).
+- **Fase 4 — En línea** (spec 12): en curso (4/7).
   - La app **ya no guarda archivos ni datos de clientes** (D-023). Cada
     corrida sube la plantilla y los 3 archivos, y devuelve el `.xlsx`.
   - Inicio de sesión con usuario y contraseña (D-024, D-026).
-  - Faltan: pantallas del superadmin, registro de actividad y despliegue en
-    Render + Neon.
+  - El superadmin administra usuarios y ve la actividad (D-024, D-025).
+  - Falta el despliegue en Render + Neon.
 
 ## Cómo compilar y probar
 
 ```bash
 cd sim-reports
-./mvnw test   # 266 tests, 0 fallos
+./mvnw test   # 277 tests, 0 fallos
 ```
 
 `./mvnw` (Maven Wrapper) descarga Maven 3.9.16 la primera vez, verificando

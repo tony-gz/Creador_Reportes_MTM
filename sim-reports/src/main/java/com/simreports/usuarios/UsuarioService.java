@@ -111,6 +111,73 @@ public class UsuarioService {
         repositorio.findByNombreUsuario(normalizar(nombreUsuario)).ifPresent(u -> u.registrarAcceso(ahora()));
     }
 
+    // ---------- Administración (superadmin, D-024) ----------
+
+    /** Todos, por nombre de usuario. */
+    @Transactional(readOnly = true)
+    public List<Usuario> listar() {
+        return repositorio.findAllByOrderByNombreUsuarioAsc();
+    }
+
+    /** Alta con una contraseña temporal al azar; devuelve el usuario y esa contraseña (solo se ve una vez). */
+    @Transactional
+    public ConPasswordTemporal crearConTemporal(String nombreUsuario, String nombreCompleto, Rol rol) {
+        String temporal = GeneradorPassword.temporal();
+        return new ConPasswordTemporal(crear(nombreUsuario, nombreCompleto, temporal, rol), temporal);
+    }
+
+    /** Nueva contraseña temporal al azar; desbloquea y cierra sus sesiones. */
+    @Transactional
+    public ConPasswordTemporal restablecer(Long actorId, Long id) {
+        Usuario u = otro(actorId, id, "restablecer tu propia contraseña (usa \"Mi cuenta\")");
+        String temporal = GeneradorPassword.temporal();
+        u.cambiarPassword(encoder.encode(temporal), true, ahora());
+        return new ConPasswordTemporal(u, temporal);
+    }
+
+    /** Activa o desactiva; desactivar cierra sus sesiones. */
+    @Transactional
+    public Usuario cambiarActivo(Long actorId, Long id, boolean activo) {
+        Usuario u = otro(actorId, id, "desactivarte a ti mismo");
+        u.setActivo(activo);
+        return u;
+    }
+
+    /** Cambia el rol; cierra sus sesiones para que entre con el rol nuevo. */
+    @Transactional
+    public Usuario cambiarRol(Long actorId, Long id, Rol rol) {
+        if (rol == null) {
+            throw new SolicitudInvalidaException("Falta el rol.");
+        }
+        Usuario u = otro(actorId, id, "cambiar tu propio rol");
+        u.setRol(rol);
+        return u;
+    }
+
+    /** Quita el bloqueo por intentos fallidos sin cambiar la contraseña. */
+    @Transactional
+    public Usuario desbloquear(Long id) {
+        Usuario u = repositorio.findById(id).orElseThrow(() -> new SolicitudInvalidaException("El usuario no existe."));
+        u.desbloquear();
+        return u;
+    }
+
+    /**
+     * El usuario {@code id}, siempre que no sea quien actúa: así el superadmin
+     * no puede quitarse a sí mismo el acceso ni el rol, y siempre queda al
+     * menos uno activo.
+     */
+    private Usuario otro(Long actorId, Long id, String queNoPuede) {
+        if (Objects.equals(actorId, id)) {
+            throw new SolicitudInvalidaException("No puedes " + queNoPuede + ".");
+        }
+        return repositorio.findById(id).orElseThrow(() -> new SolicitudInvalidaException("El usuario no existe."));
+    }
+
+    /** Un usuario y la contraseña temporal que se le acaba de asignar. */
+    public record ConPasswordTemporal(Usuario usuario, String passwordTemporal) {
+    }
+
     @Transactional(readOnly = true)
     public Optional<Usuario> buscar(Long id) {
         return repositorio.findById(id);

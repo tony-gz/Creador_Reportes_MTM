@@ -83,7 +83,7 @@ public class ReporteService {
         try {
             return parser.parsear(new ByteArrayInputStream(archivo.contenido()));
         } catch (ArchivoFormatoInvalidoException e) {
-            throw new ArchivoFormatoInvalidoException(
+            throw new ArchivoOperadorInvalidoException(operador,
                     "Archivo de " + operador + " ('" + archivo.nombre() + "'): " + e.getMessage(), e);
         }
     }

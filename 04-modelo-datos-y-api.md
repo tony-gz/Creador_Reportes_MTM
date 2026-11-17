@@ -26,6 +26,17 @@
 | intentosFallidos, bloqueadoHasta | int, timestamp | 5 fallos → 15 min (D-026) |
 | fechaCreacion, ultimoAcceso | timestamp | |
 
+### Actividad (V5, Fase 4 punto 4 — D-025)
+| Campo | Tipo | Nota |
+|---|---|---|
+| id | Long | |
+| fecha | timestamp | |
+| usuarioId | Long (FK → usuario, `ON DELETE SET NULL`) | `NULL` si el usuario tecleado no existe |
+| nombreUsuario | String | quién lo hizo; `—` si no existe |
+| tipo | enum `TipoActividad` | entrada, reporte, acción del superadmin… |
+| detalle | String (≤ 500) | **nunca** contenido de los archivos |
+| ip | String | |
+
 ## Endpoints REST
 Todos piden sesión salvo `GET /api/sesion/csrf` y `POST /api/sesion/entrar`.
 Los que cambian algo piden el token CSRF (cookie `XSRF-TOKEN`, cabecera
@@ -38,6 +49,14 @@ Los que cambian algo piden el token CSRF (cookie `XSRF-TOKEN`, cabecera
 | `GET` | `/api/sesion` | Quién soy |
 | `POST` | `/api/sesion/password` | Cambiar la contraseña propia (`{"actual","nueva"}`) |
 | `POST` | `/api/sesion/salir` | Salir |
+| `GET` | `/api/admin/usuarios` | Usuarios (solo superadmin) |
+| `POST` | `/api/admin/usuarios` | Crear (`{"usuario","nombreCompleto","rol"}`); trae `passwordTemporal` |
+| `POST` | `/api/admin/usuarios/{id}/activo` | `{"activo":true\|false}` |
+| `POST` | `/api/admin/usuarios/{id}/rol` | `{"rol":"SUPERADMIN"\|"USUARIO"}` |
+| `POST` | `/api/admin/usuarios/{id}/restablecer` | Nueva contraseña temporal (`passwordTemporal`) |
+| `POST` | `/api/admin/usuarios/{id}/desbloquear` | Quita el bloqueo por intentos |
+| `GET` | `/api/admin/actividad` | `?usuarioId&tipo&pagina` → `{"elementos","pagina","totalPaginas","total"}` |
+| `GET` | `/api/admin/actividad/tipos` | Tipos de actividad |
 | `POST` | `/api/plantilla/revisar` | Ver cómo lee la app una plantilla, sin guardarla |
 | `POST` | `/api/reportes` | Subir la plantilla y las 3 BDs (Alestra, Telcel, ATT); devuelve el detalle con el `.xlsx` |
 

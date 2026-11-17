@@ -13,6 +13,14 @@ sim-reports/
     │   │   └── com/
     │   │       └── simreports/
     │   │           ├── SimReportsApplication.java
+    │   │           ├── actividad/                ← registro de actividad (Fase 4, D-025)
+    │   │           │   ├── Actividad.java
+    │   │           │   ├── ActividadRepository.java
+    │   │           │   ├── ActividadService.java
+    │   │           │   └── TipoActividad.java
+    │   │           ├── admin/                    ← pantallas del superadmin (D-024)
+    │   │           │   ├── AdminController.java
+    │   │           │   └── UsuarioAdminRespuesta.java
     │   │           ├── core/
     │   │           │   ├── ArchivoFormatoInvalidoException.java
     │   │           │   ├── AvisoParseo.java
@@ -74,6 +82,7 @@ sim-reports/
     │   │           │   └── PlantillaService.java
     │   │           ├── reportes/
     │   │           │   ├── ArchivoEntrada.java
+    │   │           │   ├── ArchivoOperadorInvalidoException.java
     │   │           │   ├── Periodo.java
     │   │           │   ├── ReporteController.java
     │   │           │   ├── ReporteDescuadradoException.java
@@ -90,6 +99,7 @@ sim-reports/
     │   │           │   └── UsuarioVigenteFiltro.java
     │   │           ├── usuarios/
     │   │           │   ├── CambioPasswordSolicitud.java
+    │   │           │   ├── GeneradorPassword.java
     │   │           │   ├── PoliticaPassword.java
     │   │           │   ├── Rol.java
     │   │           │   ├── SesionRespuesta.java
@@ -104,13 +114,14 @@ sim-reports/
     │       ├── static/                      ← pantalla web (Fase 3, spec 11)
     │       │   ├── index.html
     │       │   ├── css/app.css
-    │       │   └── entrar.html, js/ (api, app, detalle, dom, entrar, formato, vista-cuenta, vista-generar, vista-plantilla)
+    │       │   └── entrar.html, js/ (api, app, detalle, dom, entrar, formato, vista-actividad, vista-cuenta, vista-generar, vista-plantilla, vista-usuarios)
     │       └── db/
     │           └── migration/
     │               ├── V1__esquema_inicial.sql
     │               ├── V2__reporte_periodo_y_reporte_final.sql
     │               ├── V3__sin_datos_de_clientes.sql
-    │               └── V4__usuarios.sql
+    │               ├── V4__usuarios.sql
+    │               └── V5__actividad.sql
     └── test/
         ├── java/
         │   └── com/
@@ -118,6 +129,9 @@ sim-reports/
         │           ├── PostgresEmbebido.java
         │           ├── RelojDePrueba.java
         │           ├── SesionesDePrueba.java
+        │           ├── admin/
+        │           │   ├── ActividadTest.java
+        │           │   └── AdminTest.java
         │           ├── seguridad/
         │           │   ├── CsrfRealTest.java
         │           │   ├── SeguridadTest.java
@@ -157,6 +171,7 @@ sim-reports/
         │           │   └── PlantillaControllerTest.java
         │           └── reportes/
         │               ├── ArchivosDePrueba.java
+        │               ├── ArchivosDePruebaPublicos.java
         │               ├── PeriodoTest.java
         │               ├── ReporteControllerTest.java
         │               └── ReporteServiceTest.java
@@ -165,7 +180,7 @@ sim-reports/
 
 ÚLTIMO RESULTADO CONOCIDO: ./mvnw test → BUILD SUCCESS, 266 tests, 0 fallos (2026-11-09).
 FASE 1 COMPLETA. FASE 2 COMPLETA (7/7). FASE 3: pantalla web lista (spec 11).
-FASE 4 (spec 12): puntos 1 y 2 de 7 (sin datos de clientes, D-023; inicio de sesión, D-024/D-026).
+FASE 4 (spec 12): puntos 1 a 4 de 7 (sin datos de clientes; inicio de sesión; usuarios y actividad del superadmin).
 
 NOTAS PARA OPENCODE
 - Crear/completar exactamente esta estructura (carpetas + los archivos

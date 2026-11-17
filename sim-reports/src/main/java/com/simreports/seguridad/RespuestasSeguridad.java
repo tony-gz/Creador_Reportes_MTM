@@ -1,11 +1,15 @@
 package com.simreports.seguridad;
 
+import com.simreports.actividad.ActividadService;
+import com.simreports.actividad.TipoActividad;
 import com.simreports.usuarios.SesionRespuesta;
+import com.simreports.usuarios.Usuario;
 import com.simreports.usuarios.UsuarioService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.MediaType;
 import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.authentication.LockedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
@@ -20,6 +24,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 
 /**
  * Respuestas de los filtros de seguridad, en el mismo formato RFC 9457 que el
@@ -35,16 +40,21 @@ public class RespuestasSeguridad {
 
     private final JsonMapper json;
     private final UsuarioService usuarios;
+    private final ActividadService actividad;
 
-    public RespuestasSeguridad(JsonMapper json, UsuarioService usuarios) {
+    public RespuestasSeguridad(JsonMapper json, UsuarioService usuarios, ActividadService actividad) {
         this.json = Objects.requireNonNull(json, "json");
         this.usuarios = Objects.requireNonNull(usuarios, "usuarios");
+        this.actividad = Objects.requireNonNull(actividad, "actividad");
     }
 
     /** Entró: reinicia los intentos y devuelve quién es. */
     void entradaCorrecta(HttpServletRequest req, HttpServletResponse res, Authentication auth) throws IOException {
         usuarios.registrarAcceso(auth.getName());
-        SesionRespuesta sesion = usuarios.buscar(auth.getName()).map(SesionRespuesta::de).orElseThrow();
+        Usuario usuario = usuarios.buscar(auth.getName()).orElseThrow();
+        actividad.registrar(TipoActividad.ENTRADA, usuario.getId(), usuario.getNombreUsuario(),
+                usuario.isDebeCambiarPassword() ? "Entró con contraseña temporal" : "Entró");
+        SesionRespuesta sesion = SesionRespuesta.de(usuario);
         res.setStatus(HttpServletResponse.SC_OK);
         res.setContentType(MediaType.APPLICATION_JSON_VALUE);
         res.setCharacterEncoding(StandardCharsets.UTF_8.name());
@@ -55,21 +65,49 @@ public class RespuestasSeguridad {
      * No entró. Usuario inexistente, desactivado o contraseña incorrecta dan el
      * mismo mensaje, para no revelar qué usuarios existen. El bloqueo sí se
      * dice: solo ocurre tras varios intentos.
+     *
+     * <p>En la actividad, un usuario que no existe queda como "—": lo escrito
+     * podría ser una contraseña tecleada en el campo equivocado.</p>
      */
     void entradaFallida(HttpServletRequest req, HttpServletResponse res, AuthenticationException e) throws IOException {
+        String nombre = req.getParameter("usuario");
         String detalle = CREDENCIALES_INCORRECTAS;
         if (e instanceof BadCredentialsException) {
-            String nombre = req.getParameter("usuario");
             usuarios.registrarFallo(nombre);
-            boolean quedoBloqueado = usuarios.buscar(nombre)
-                    .map(u -> u.bloqueadoEn(usuarios.horaActual())).orElse(false);
-            if (quedoBloqueado) {
+        }
+        Optional<Usuario> usuario = usuarios.buscar(nombre);
+        if (usuario.isEmpty()) {
+            actividad.registrar(TipoActividad.ENTRADA_FALLIDA, null, "—", "Usuario inexistente");
+        } else {
+            Usuario u = usuario.get();
+            boolean bloqueado = u.bloqueadoEn(usuarios.horaActual());
+            if (e instanceof BadCredentialsException && bloqueado) {
                 detalle = BLOQUEADO;
+                actividad.registrar(TipoActividad.BLOQUEO, u.getId(), u.getNombreUsuario(),
+                        "Bloqueado " + UsuarioService.BLOQUEO.toMinutes() + " minutos tras "
+                                + UsuarioService.MAXIMO_INTENTOS + " intentos fallidos");
+            } else if (e instanceof BadCredentialsException) {
+                actividad.registrar(TipoActividad.ENTRADA_FALLIDA, u.getId(), u.getNombreUsuario(),
+                        "Contraseña incorrecta (intento " + u.getIntentosFallidos() + " de "
+                                + UsuarioService.MAXIMO_INTENTOS + ")");
+            } else if (e instanceof LockedException) {
+                detalle = BLOQUEADO;
+                actividad.registrar(TipoActividad.ENTRADA_FALLIDA, u.getId(), u.getNombreUsuario(), "Usuario bloqueado");
+            } else if (e instanceof DisabledException) {
+                actividad.registrar(TipoActividad.ENTRADA_FALLIDA, u.getId(), u.getNombreUsuario(), "Usuario desactivado");
+            } else {
+                actividad.registrar(TipoActividad.ENTRADA_FALLIDA, u.getId(), u.getNombreUsuario(), "No se pudo entrar");
             }
-        } else if (e instanceof LockedException) {
-            detalle = BLOQUEADO;
         }
         escribir(res, HttpServletResponse.SC_UNAUTHORIZED, "No se pudo entrar", detalle);
+    }
+
+    /** Salió: lo registra y responde 204. */
+    void salida(HttpServletRequest req, HttpServletResponse res, Authentication auth) {
+        if (auth != null && auth.getPrincipal() instanceof UsuarioAutenticado u) {
+            actividad.registrar(TipoActividad.SALIDA, u.getId(), u.getUsername(), "Salió");
+        }
+        res.setStatus(HttpServletResponse.SC_NO_CONTENT);
     }
 
     /** Sin sesión: la API responde 401; las páginas mandan a la pantalla de entrada. */

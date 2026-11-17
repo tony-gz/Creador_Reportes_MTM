@@ -22,6 +22,12 @@ public record Periodo(int anio, int mes) {
     }
 
     /** {@code CONSUMOS_<MES>_<AÑO>.xlsx}, p. ej. {@code CONSUMOS_OCTUBRE_2026.xlsx}. */
+    /** P. ej. "Octubre 2026". */
+    public String nombre() {
+        String mayusculas = MESES.get(mes - 1);
+        return mayusculas.charAt(0) + mayusculas.substring(1).toLowerCase(java.util.Locale.ROOT) + " " + anio;
+    }
+
     public String nombreArchivo() {
         return "CONSUMOS_" + MESES.get(mes - 1) + "_" + anio + ".xlsx";
     }

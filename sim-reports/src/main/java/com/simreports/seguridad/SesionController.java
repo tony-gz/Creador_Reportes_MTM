@@ -1,5 +1,7 @@
 package com.simreports.seguridad;
 
+import com.simreports.actividad.ActividadService;
+import com.simreports.actividad.TipoActividad;
 import com.simreports.usuarios.CambioPasswordSolicitud;
 import com.simreports.usuarios.SesionRespuesta;
 import com.simreports.usuarios.Usuario;
@@ -32,10 +34,12 @@ import java.util.Objects;
 public class SesionController {
 
     private final UsuarioService usuarios;
+    private final ActividadService actividad;
     private final SecurityContextRepository contextos = new HttpSessionSecurityContextRepository();
 
-    public SesionController(UsuarioService usuarios) {
+    public SesionController(UsuarioService usuarios, ActividadService actividad) {
         this.usuarios = Objects.requireNonNull(usuarios, "usuarios");
+        this.actividad = Objects.requireNonNull(actividad, "actividad");
     }
 
     /** Quién soy. 401 si no hay sesión. */
@@ -61,7 +65,10 @@ public class SesionController {
     public SesionRespuesta cambiarPassword(@AuthenticationPrincipal UsuarioAutenticado sesion,
                                            @RequestBody CambioPasswordSolicitud solicitud,
                                            HttpServletRequest req, HttpServletResponse res) {
+        boolean eraTemporal = usuarios.buscar(sesion.getId()).map(Usuario::isDebeCambiarPassword).orElse(false);
         Usuario usuario = usuarios.cambiarPasswordPropia(sesion.getId(), solicitud.actual(), solicitud.nueva());
+        actividad.registrar(TipoActividad.PASSWORD_CAMBIADA, usuario.getId(), usuario.getNombreUsuario(),
+                eraTemporal ? "Cambió su contraseña temporal" : "Cambió su contraseña");
         UsuarioAutenticado nuevo = UsuarioAutenticado.de(usuario, usuarios.horaActual());
         nuevo.eraseCredentials();
         SecurityContext contexto = SecurityContextHolder.createEmptyContext();

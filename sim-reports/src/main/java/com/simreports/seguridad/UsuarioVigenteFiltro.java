@@ -1,5 +1,7 @@
 package com.simreports.seguridad;
 
+import com.simreports.actividad.ActividadService;
+import com.simreports.actividad.TipoActividad;
 import com.simreports.usuarios.Usuario;
 import com.simreports.usuarios.UsuarioService;
 import jakarta.servlet.FilterChain;
@@ -34,10 +36,12 @@ public class UsuarioVigenteFiltro extends OncePerRequestFilter {
 
     private final UsuarioService usuarios;
     private final RespuestasSeguridad respuestas;
+    private final ActividadService actividad;
 
-    public UsuarioVigenteFiltro(UsuarioService usuarios, RespuestasSeguridad respuestas) {
+    public UsuarioVigenteFiltro(UsuarioService usuarios, RespuestasSeguridad respuestas, ActividadService actividad) {
         this.usuarios = Objects.requireNonNull(usuarios, "usuarios");
         this.respuestas = Objects.requireNonNull(respuestas, "respuestas");
+        this.actividad = Objects.requireNonNull(actividad, "actividad");
     }
 
     @Override
@@ -48,6 +52,8 @@ public class UsuarioVigenteFiltro extends OncePerRequestFilter {
         if (ruta.startsWith("/api/") && auth != null && auth.getPrincipal() instanceof UsuarioAutenticado sesion) {
             Optional<Usuario> actual = usuarios.buscar(sesion.getId());
             if (actual.isEmpty() || !vigente(actual.get(), sesion)) {
+                actividad.registrar(TipoActividad.SESION_CERRADA, sesion.getId(), sesion.getUsername(),
+                        "Sesión cerrada por la app: cambió la contraseña, el rol o el estado del usuario");
                 HttpSession httpSession = req.getSession(false);
                 if (httpSession != null) {
                     httpSession.invalidate();

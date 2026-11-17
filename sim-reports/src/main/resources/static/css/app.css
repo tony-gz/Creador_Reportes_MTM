@@ -44,6 +44,7 @@
 }
 
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 
 body {
   margin: 0;
@@ -83,7 +84,7 @@ h4 { font-size: 15px; margin: 16px 0 8px; }
 /* ---------- Formularios ---------- */
 .formulario { display: grid; gap: 16px; }
 .fila-campos { display: flex; gap: 16px; flex-wrap: wrap; }
-.campo { display: grid; gap: 4px; min-width: 180px; flex: 1; }
+.campo { display: grid; gap: 4px; min-width: 180px; flex: 1; align-content: start; }
 .campo label, .etiqueta { font-weight: 600; font-size: 14px; }
 .ayuda { color: var(--texto-suave); font-size: 13px; }
 input[type="file"], input[type="number"], input[type="text"], input[type="password"], select {
@@ -122,7 +123,7 @@ input:focus-visible, select:focus-visible, button:focus-visible, a:focus-visible
 .indicador dl { margin: 0; display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; font-size: 14px; }
 .indicador dt { color: var(--texto-suave); }
 .indicador dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
-.etiqueta-estado { display: inline-block; font-size: 13px; font-weight: 650; padding: 2px 8px; border-radius: 999px; }
+.etiqueta-estado { display: inline-block; white-space: nowrap; font-size: 13px; font-weight: 650; padding: 2px 8px; border-radius: 999px; }
 .estado-ok { background: var(--ok-suave); color: var(--ok); }
 .estado-error { background: var(--error-suave); color: var(--error); }
 .estado-alerta { background: var(--alerta-suave); color: var(--alerta); }
@@ -158,6 +159,10 @@ pre.reporte {
 .tarjeta-entrar { width: 100%; max-width: 380px; margin: 0; }
 .tarjeta-entrar h1 { font-size: 20px; margin: 0 0 4px; }
 .formulario-angosto { max-width: 420px; }
+.password-temporal { font: 600 18px/1.4 var(--mono); letter-spacing: 1px; user-select: all; }
+.acciones-fila { display: flex; gap: 6px; flex-wrap: wrap; }
+.paginacion { display: flex; gap: 8px; align-items: center; justify-content: flex-end; margin-top: 12px; }
+input[type="text"].chico, select.chico { width: auto; min-width: 160px; }
 .vacio { color: var(--texto-suave); font-style: italic; }
 
 @media (max-width: 600px) {

@@ -1,15 +1,14 @@
 package com.simreports.seguridad;
 
+import com.simreports.actividad.ActividadService;
 import com.simreports.usuarios.UsuarioService;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.http.HttpStatus;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.intercept.AuthorizationFilter;
-import org.springframework.security.web.authentication.logout.HttpStatusReturningLogoutSuccessHandler;
 
 import java.time.Clock;
 
@@ -46,7 +45,7 @@ public class ConfiguracionSeguridad {
 
     @Bean
     public SecurityFilterChain cadenaDeSeguridad(HttpSecurity http, RespuestasSeguridad respuestas,
-                                                 UsuarioService usuarios) throws Exception {
+                                                 UsuarioService usuarios, ActividadService actividad) throws Exception {
         http
                 .authorizeHttpRequests(a -> a
                         .requestMatchers("/entrar.html", "/css/**", "/js/**", "/favicon.ico", "/salud",
@@ -63,14 +62,14 @@ public class ConfiguracionSeguridad {
                         .permitAll())
                 .logout(l -> l
                         .logoutUrl("/api/sesion/salir")
-                        .logoutSuccessHandler(new HttpStatusReturningLogoutSuccessHandler(HttpStatus.NO_CONTENT)))
+                        .logoutSuccessHandler(respuestas::salida))
                 .csrf(c -> c.spa())
                 .exceptionHandling(e -> e
                         .authenticationEntryPoint(respuestas::sinSesion)
                         .accessDeniedHandler(respuestas::accesoDenegado))
                 .requestCache(r -> r.disable())
                 .headers(h -> h.contentSecurityPolicy(csp -> csp.policyDirectives(POLITICA_CONTENIDO)))
-                .addFilterBefore(new UsuarioVigenteFiltro(usuarios, respuestas), AuthorizationFilter.class);
+                .addFilterBefore(new UsuarioVigenteFiltro(usuarios, respuestas, actividad), AuthorizationFilter.class);
         return http.build();
     }
 }

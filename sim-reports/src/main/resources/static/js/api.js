@@ -53,6 +53,14 @@ async function pedir(url, opciones = {}, sinSesion = 'entrar') {
 
 const json = (r) => r.json();
 
+function enviarJson(url, cuerpo) {
+  return pedir(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(cuerpo),
+  }).then(json);
+}
+
 export const api = {
   /** Deja la cookie XSRF-TOKEN; necesaria antes de entrar. */
   prepararEntrada() {
@@ -74,11 +82,44 @@ export const api = {
   },
 
   cambiarPassword(actual, nueva) {
-    return pedir('api/sesion/password', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ actual, nueva }),
-    }).then(json);
+    return enviarJson('api/sesion/password', { actual, nueva });
+  },
+
+  // ---------- Superadmin ----------
+
+  usuarios() {
+    return pedir('api/admin/usuarios').then(json);
+  },
+
+  crearUsuario(usuario, nombreCompleto, rol) {
+    return enviarJson('api/admin/usuarios', { usuario, nombreCompleto, rol });
+  },
+
+  cambiarActivo(id, activo) {
+    return enviarJson(`api/admin/usuarios/${encodeURIComponent(id)}/activo`, { activo });
+  },
+
+  cambiarRol(id, rol) {
+    return enviarJson(`api/admin/usuarios/${encodeURIComponent(id)}/rol`, { rol });
+  },
+
+  restablecer(id) {
+    return pedir(`api/admin/usuarios/${encodeURIComponent(id)}/restablecer`, { method: 'POST' }).then(json);
+  },
+
+  desbloquear(id) {
+    return pedir(`api/admin/usuarios/${encodeURIComponent(id)}/desbloquear`, { method: 'POST' }).then(json);
+  },
+
+  actividad({ usuarioId, tipo, pagina = 0 } = {}) {
+    const p = new URLSearchParams({ pagina: String(pagina) });
+    if (usuarioId) p.set('usuarioId', String(usuarioId));
+    if (tipo) p.set('tipo', tipo);
+    return pedir(`api/admin/actividad?${p}`).then(json);
+  },
+
+  tiposActividad() {
+    return pedir('api/admin/actividad/tipos').then(json);
   },
 
   /** Cómo lee la app la plantilla; no la guarda. */
